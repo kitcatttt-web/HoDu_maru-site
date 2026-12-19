@@ -75,6 +75,7 @@ a { color: inherit; }
   justify-content: space-between;
   gap: 10px;
 }
+.brand-wrap { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
 .brand {
   display: inline-flex;
   align-items: center;
@@ -89,6 +90,20 @@ a { color: inherit; }
 }
 .brand-heart { color: var(--rose); font-size: 18px; }
 .brand-names { white-space: nowrap; }
+.brand-edit {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-faint);
+  transition: background .15s, color .15s;
+}
+.brand-edit:hover, .brand-edit:active { background: var(--rose-tint); color: var(--rose-deep); }
+.brand-edit svg { width: 13px; height: 13px; }
 
 .top-nav { display: none; align-items: center; gap: 4px; }
 
@@ -243,7 +258,16 @@ a { color: inherit; }
   padding: 5px 12px;
   border-radius: 999px;
   background: rgba(255, 255, 255, .22);
+  color: #fff;
 }
+.hero-names-btn {
+  border: none;
+  transition: background .15s, transform .1s;
+}
+.hero-names-btn:hover { background: rgba(255, 255, 255, .32); }
+.hero-names-btn:active { transform: scale(.97); }
+.hero-names-edit { display: inline-flex; opacity: .85; margin-left: 1px; }
+.hero-names-edit svg { width: 12px; height: 12px; }
 .heart-inline { font-size: 10px; opacity: .95; }
 .hero-edit {
   flex: none;
@@ -333,6 +357,24 @@ a { color: inherit; }
 .birth-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .birth-label { font-size: 12px; font-weight: 700; color: var(--text-soft); }
 .birth-name { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+.birth-name-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--text);
+  text-align: left;
+  transition: color .15s;
+}
+.birth-name-btn:hover, .birth-name-btn:active { color: var(--rose-deep); }
+.birth-name-edit { display: inline-flex; color: var(--text-faint); opacity: .8; flex: none; }
+.birth-name-btn:hover .birth-name-edit, .birth-name-btn:active .birth-name-edit { color: var(--rose-deep); opacity: 1; }
+.birth-name-edit svg { width: 12px; height: 12px; }
+.birth-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .birth-date { font-size: 13px; color: var(--text-soft); }
 .birth-year { font-size: 11.5px; color: var(--text-faint); }
 .birth-dday { margin-top: 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

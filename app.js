@@ -1,7 +1,7 @@
 /**
  * 💕 커플 사이트 · app.js
  * ------------------------------------------------------------
- * 기념일(D-Day) · 서로의 생일 · 하루 일과 · 사진첩 · 잠금
+ * 우리 일정(D-Day) · 서로의 생일 · 하루 일과 · 사진첩 · 잠금
  * 순수 HTML/CSS/JS(ES 모듈) — 빌드 과정 없음.
  */
 
@@ -585,7 +585,7 @@ function setupAutoRefresh() {
 }
 
 /* ============================================================
- * 홈 화면 (D-Day · 기념일 · 생일)
+ * 홈 화면 (D-Day · 우리 일정 · 생일)
  * ============================================================ */
 
 function computeMilestones(startDate, today) {
@@ -650,6 +650,7 @@ function renderHome(root) {
   const today = todayYMD();
   const s = S.settings;
   const namesHtml = `${esc(s.nameA)} <span class="heart-inline">♥</span> ${esc(s.nameB)}`;
+  const namesBtnHtml = `<button type="button" class="hero-names hero-names-btn" data-action="edit-names" aria-label="애칭·이름 수정" title="눌러서 애칭·이름 바꾸기">${namesHtml}<span class="hero-names-edit" aria-hidden="true">${ICON.edit}</span></button>`;
 
   const milestones = computeMilestones(s.startDate, today);
   const nextMs = milestones[0] || null;
@@ -664,7 +665,7 @@ function renderHome(root) {
         <div class="hero-deco hero-deco-1"></div>
         <div class="hero-deco hero-deco-2"></div>
         <div class="hero-top">
-          <span class="hero-names">${namesHtml}</span>
+          ${namesBtnHtml}
           <button type="button" class="hero-edit" data-action="edit-start-date" aria-label="처음 만난 날 수정">${ICON.edit}</button>
         </div>
         ${
@@ -691,7 +692,7 @@ function renderHome(root) {
       <section class="hero-card hero-empty">
         <div class="hero-deco hero-deco-1"></div>
         <div class="hero-deco hero-deco-2"></div>
-        <div class="hero-top"><span class="hero-names">${namesHtml}</span></div>
+        <div class="hero-top">${namesBtnHtml}</div>
         <p class="hero-label">처음 만난 날을 알려 주세요</p>
         <p class="hero-empty-sub">그 날부터 함께한 날을 세어 드릴게요</p>
         <div class="hero-date-row">
@@ -711,7 +712,9 @@ function renderHome(root) {
           <span class="birth-label">${esc(label)}</span>
           <button type="button" class="icon-btn xs" data-action="edit-birthday" data-who="${who}" aria-label="${esc(label)} 수정">${ICON.edit}</button>
         </div>
-        <div class="birth-name">${esc(name)}</div>
+        <button type="button" class="birth-name birth-name-btn" data-action="edit-names" data-who="${who}" aria-label="${esc(name)} 애칭·이름 수정" title="눌러서 애칭·이름 바꾸기">
+          <span class="birth-name-text">${esc(name)}</span><span class="birth-name-edit" aria-hidden="true">${ICON.edit}</span>
+        </button>
         ${
           info
             ? `<div class="birth-date">${info.month}월 ${info.day}일 ${info.year ? `<span class="birth-year">· ${info.year}년생</span>` : ''}</div>
@@ -745,12 +748,12 @@ function renderHome(root) {
       </section>`
     : '';
 
-  /* ----- 우리만의 기념일 ----- */
+  /* ----- 우리 일정 ----- */
   const custom = getCustomAnnouncementViews(today);
   const customHtml = `
     <section class="section">
       <div class="section-head">
-        <h2 class="section-title">우리만의 기념일</h2>
+        <h2 class="section-title">우리 일정</h2>
         <button type="button" class="btn btn-soft btn-xs" data-action="add-anniversary">＋ 추가</button>
       </div>
       ${
@@ -767,8 +770,8 @@ function renderHome(root) {
                   </div>
                   <span class="dday-pill ${a.daysLeft === 0 ? 'today' : a.daysLeft < 0 ? 'past' : ''}">${ddayText(a.daysLeft)}</span>
                   <div class="list-actions">
-                    <button type="button" class="icon-btn xs" data-action="edit-anniversary" data-id="${esc(a.id)}" aria-label="기념일 수정">${ICON.edit}</button>
-                    <button type="button" class="icon-btn xs" data-action="delete-anniversary" data-id="${esc(a.id)}" aria-label="기념일 삭제">${ICON.trash}</button>
+                    <button type="button" class="icon-btn xs" data-action="edit-anniversary" data-id="${esc(a.id)}" aria-label="일정 수정">${ICON.edit}</button>
+                    <button type="button" class="icon-btn xs" data-action="delete-anniversary" data-id="${esc(a.id)}" aria-label="일정 삭제">${ICON.trash}</button>
                   </div>
                 </div>`
                 )
@@ -776,8 +779,8 @@ function renderHome(root) {
             </div>`
           : `<div class="card empty-mini">
               <span aria-hidden="true">🎈</span>
-              <p>아직 우리만의 기념일이 없어요</p>
-              <button type="button" class="btn btn-soft btn-sm" data-action="add-anniversary">첫 기념일 추가하기</button>
+              <p>아직 등록한 일정이 없어요</p>
+              <button type="button" class="btn btn-soft btn-sm" data-action="add-anniversary">첫 일정 추가하기</button>
             </div>`
       }
     </section>`;
@@ -963,7 +966,85 @@ function openBirthdayModal(who) {
   );
 }
 
-/* ---------- 기념일 추가/수정 모달 ---------- */
+/* ---------- 애칭·이름 빠른 수정 모달 ---------- */
+
+function openNamesModal(who) {
+  const s = S.settings;
+  const focusWho = who === 'B' ? 'B' : who === 'A' ? 'A' : '';
+  openModal(
+    `
+    <div class="modal-overlay" data-overlay-close>
+      <div class="modal-sheet modal-sm" role="dialog" aria-modal="true" aria-labelledby="names-modal-title">
+        <div class="modal-handle"></div>
+        <div class="modal-head">
+          <h2 id="names-modal-title">애칭·이름 바꾸기</h2>
+          <button type="button" class="icon-btn" data-action="modal-close" aria-label="닫기">${ICON.close}</button>
+        </div>
+        <form id="names-form" class="form" novalidate>
+          <div class="field-grid">
+            <label class="field"><span>내 애칭 / 이름</span><input type="text" id="quick-nameA" maxlength="12" value="${esc(s.nameA)}" placeholder="예: 애칭이나 이름" autocomplete="off" enterkeyhint="next"></label>
+            <label class="field"><span>상대 애칭 / 이름</span><input type="text" id="quick-nameB" maxlength="12" value="${esc(s.nameB)}" placeholder="예: 상대 애칭이나 이름" autocomplete="off" enterkeyhint="done"></label>
+          </div>
+          <p class="field-hint">여기서 바꾸면 홈, 생일 카드, 하루 일과, 설정에 모두 바로 반영돼요.</p>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-soft" data-action="modal-close">취소</button>
+            <button type="submit" class="btn btn-primary" id="names-save-btn">저장</button>
+          </div>
+        </form>
+      </div>
+    </div>`,
+    (root) => {
+      const inputA = root.querySelector('#quick-nameA');
+      const inputB = root.querySelector('#quick-nameB');
+      const form = root.querySelector('#names-form');
+      const saveBtn = root.querySelector('#names-save-btn');
+      inputA.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          inputB.focus();
+          inputB.select();
+        }
+      });
+      const target = focusWho === 'B' ? inputB : inputA;
+      try {
+        target.focus();
+        target.select();
+      } catch (err) {
+        /* ignore */
+      }
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nameA = inputA.value.trim();
+        const nameB = inputB.value.trim();
+        if (!nameA || !nameB) {
+          toast('애칭이나 이름을 둘 다 입력해 주세요');
+          (nameA ? inputB : inputA).focus();
+          return;
+        }
+        if (nameA === s.nameA && nameB === s.nameB) {
+          closeModal();
+          return;
+        }
+        const prev = S.settings;
+        S.settings = { ...prev, nameA, nameB };
+        if (saveBtn) saveBtn.disabled = true;
+        try {
+          await persistSettings();
+          closeModal();
+          updateBrand();
+          render();
+          toast('애칭을 저장했어요 💕');
+        } catch (err) {
+          S.settings = prev;
+          if (saveBtn) saveBtn.disabled = false;
+          toast(err.message || '저장하지 못했어요');
+        }
+      });
+    }
+  );
+}
+
+/* ---------- 일정 추가/수정 모달 ---------- */
 
 function openAnniversaryModal(annId) {
   const editing = annId ? S.anniversaries.find((a) => a.id === annId) : null;
@@ -977,11 +1058,11 @@ function openAnniversaryModal(annId) {
       <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="ann-modal-title">
         <div class="modal-handle"></div>
         <div class="modal-head">
-          <h2 id="ann-modal-title">${editing ? '기념일 수정' : '기념일 추가'}</h2>
+          <h2 id="ann-modal-title">${editing ? '일정 수정' : '일정 추가'}</h2>
           <button type="button" class="icon-btn" data-action="modal-close" aria-label="닫기">${ICON.close}</button>
         </div>
         <form id="ann-form" class="form" novalidate>
-          <label class="field"><span>이름</span><input type="text" id="ann-title" maxlength="30" placeholder="예: 첫 데이트, 우리의 여행" value="${esc(editing ? editing.title : '')}" required></label>
+          <label class="field"><span>일정 이름</span><input type="text" id="ann-title" maxlength="30" placeholder="예: 첫 데이트, 우리의 여행" value="${esc(editing ? editing.title : '')}" required></label>
           <div class="field"><span>아이콘</span>
             <div class="emoji-grid" id="ann-icon-grid" role="group" aria-label="아이콘 선택">
               ${ANN_ICONS.map((ic) => `<button type="button" class="emoji-btn ${ic === draft.icon ? 'active' : ''}" data-icon="${ic}" aria-pressed="${ic === draft.icon}">${ic}</button>`).join('')}
@@ -1027,7 +1108,7 @@ function openAnniversaryModal(annId) {
         const date = root.querySelector('#ann-date').value;
         const memo = root.querySelector('#ann-memo').value.trim();
         if (!title) {
-          toast('기념일 이름을 입력해 주세요');
+          toast('일정 이름을 입력해 주세요');
           return;
         }
         if (!date) {
@@ -1053,7 +1134,7 @@ function openAnniversaryModal(annId) {
           else S.anniversaries.push(ann);
           closeModal();
           render();
-          toast(editing ? '기념일을 수정했어요' : '기념일을 추가했어요 🎉');
+          toast(editing ? '일정을 수정했어요' : '일정을 추가했어요 🎉');
         } catch (err) {
           if (btn) btn.disabled = false;
           toast(err.message || '저장하지 못했어요');
@@ -1900,9 +1981,10 @@ function renderSettings(root) {
         <h2 class="card-title">💗 우리 정보</h2>
         <form id="settings-form" class="form" novalidate>
           <div class="field-grid">
-            <label class="field"><span>내 이름</span><input type="text" id="set-nameA" maxlength="12" value="${esc(s.nameA)}" placeholder="예: 이름"></label>
-            <label class="field"><span>상대 이름</span><input type="text" id="set-nameB" maxlength="12" value="${esc(s.nameB)}" placeholder="예: 상대 이름"></label>
+            <label class="field"><span>내 애칭 / 이름</span><input type="text" id="set-nameA" maxlength="12" value="${esc(s.nameA)}" placeholder="예: 애칭이나 이름"></label>
+            <label class="field"><span>상대 애칭 / 이름</span><input type="text" id="set-nameB" maxlength="12" value="${esc(s.nameB)}" placeholder="예: 상대 애칭이나 이름"></label>
           </div>
+          <p class="field-hint">여기에 넣은 애칭·이름이 홈, 생일 카드, 하루 일과에 모두 보여요.</p>
           <label class="field"><span>처음 만난 날 <em class="opt">(디데이 기준)</em></span><input type="date" id="set-startDate" value="${esc(s.startDate)}"></label>
           <div class="field-grid">
             <div class="field"><span>내 생일</span>${birthdayInputHtml('set-birthdayA', s.birthdayA)}</div>
@@ -1960,7 +2042,7 @@ function renderSettings(root) {
         <div class="stat-grid">
           <div class="stat"><strong>${S.logs.length}</strong><span>일과 기록</span></div>
           <div class="stat"><strong>${galleryCount}</strong><span>사진</span></div>
-          <div class="stat"><strong>${S.anniversaries.length}</strong><span>기념일</span></div>
+          <div class="stat"><strong>${S.anniversaries.length}</strong><span>일정</span></div>
         </div>
         <p class="about-note">${esc(s.nameA)} ♥ ${esc(s.nameB)} · 우리 둘만의 페이지</p>
       </section>
@@ -1972,7 +2054,7 @@ function renderSettings(root) {
     const nameA = root.querySelector('#set-nameA').value.trim();
     const nameB = root.querySelector('#set-nameB').value.trim();
     if (!nameA || !nameB) {
-      toast('이름을 둘 다 입력해 주세요');
+      toast('애칭이나 이름을 둘 다 입력해 주세요');
       return;
     }
     const bA = readBirthdayInput(root.querySelector('[data-birthday="set-birthdayA"]'));
@@ -2251,6 +2333,9 @@ function bindGlobalEvents() {
         case 'edit-start-date':
           openStartDateModal();
           break;
+        case 'edit-names':
+          openNamesModal(el.dataset.who || '');
+          break;
         case 'edit-birthday':
           openBirthdayModal(el.dataset.who || 'A');
           break;
@@ -2264,15 +2349,15 @@ function bindGlobalEvents() {
           const ann = S.anniversaries.find((a) => a.id === id);
           if (!ann) break;
           const ok = await showConfirm({
-            title: '기념일을 삭제할까요?',
-            message: `"${ann.title}" 기념일을 지울게요.`,
+            title: '일정을 삭제할까요?',
+            message: `"${ann.title}" 일정을 지울게요.`,
             confirmText: '삭제',
           });
           if (!ok) break;
           await storage.deleteAnniversary(id);
           S.anniversaries = S.anniversaries.filter((a) => a.id !== id);
           render();
-          toast('기념일을 삭제했어요');
+          toast('일정을 삭제했어요');
           break;
         }
 
