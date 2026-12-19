@@ -11,8 +11,8 @@ import {
   hasStoredRemoteConfig,
   setStoredRemoteConfig,
   clearStoredRemoteConfig,
-} from './config.js?v=20261219-2';
-import { createStorage, genId } from './storage.js?v=20261219-2';
+} from './config.js?v=20261219-3';
+import { createStorage, genId } from './storage.js?v=20261219-3';
 
 /* ============================================================
  * 상수 & 아이콘
@@ -32,6 +32,12 @@ const ICON = {
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  chevL: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>',
+  chevR: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>',
+  ribHeart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.3-8.8-8.6C1.8 7.8 3.9 4.8 7 4.8c2 0 3.6 1 4.5 2.4.1.2.4.2.5 0 .9-1.4 2.5-2.4 4.5-2.4 3.1 0 5.2 3 3.8 6.6C19 15.7 12 20 12 20z"/></svg>',
+  ribCal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17.2h2"/></svg>',
+  ribBook: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v18H7.5A2.5 2.5 0 0 1 5 18.5z"/><path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H19"/><path d="M9 7.5h6M9 11h4"/></svg>',
+  ribCam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.4"/><path d="M8.5 7l1.2-2.2h4.6L15.5 7"/></svg>',
 };
 
 const NAV_ITEMS = [
@@ -62,6 +68,11 @@ const S = {
   loadedAt: 0,
   logFilters: { author: 'all', mood: 'all', date: '' },
   galleryTag: 'all',
+  scheduleView: 'calendar', // 'calendar' | 'list'
+  calYear: null,
+  calMonth: null,
+  calSelected: null,
+  calInit: false,
   lightbox: null, // { ids: [], index, context }
 };
 
@@ -442,7 +453,7 @@ function updateBrand() {
   if (!S.settings) return;
   const text = `${S.settings.nameA} ♥ ${S.settings.nameB}`;
   const brand = $('#brand-names');
-  if (brand) brand.textContent = text;
+  if (brand) brand.innerHTML = `${esc(S.settings.nameA)} <span class="brand-heart" aria-hidden="true">♥</span> ${esc(S.settings.nameB)}`;
   document.title = `${text} · 우리의 페이지`;
 }
 
@@ -646,6 +657,231 @@ function getCustomAnnouncementViews(today) {
     });
 }
 
+/* ============================================================
+ * 우리 일정 · 달력 보기
+ * ============================================================ */
+
+const CAL_DOT_ORDER = ['schedule', 'birthday', 'milestone'];
+const CAL_DAY_MILESTONES = [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2200, 2500, 3000, 3650, 4000, 5000];
+const CAL_YEAR_MILESTONES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100];
+
+const STICKER_SVG = `
+  <svg class="sticker-svg" viewBox="0 0 120 120" role="img" aria-label="Made with love">
+    <defs>
+      <path id="stickerArcTop" d="M 22 60 A 38 38 0 0 1 98 60"/>
+      <path id="stickerArcBot" d="M 104 60 A 44 44 0 0 1 16 60"/>
+    </defs>
+    <path d="M60.0 13.0 Q70.7 6.1 78.0 16.6 Q90.6 14.3 93.2 26.8 Q105.7 29.4 103.4 42.0 Q113.9 49.3 107.0 60.0 Q113.9 70.7 103.4 78.0 Q105.7 90.6 93.2 93.2 Q90.6 105.7 78.0 103.4 Q70.7 113.9 60.0 107.0 Q49.3 113.9 42.0 103.4 Q29.4 105.7 26.8 93.2 Q14.3 90.6 16.6 78.0 Q6.1 70.7 13.0 60.0 Q6.1 49.3 16.6 42.0 Q14.3 29.4 26.8 26.8 Q29.4 14.3 42.0 16.6 Q49.3 6.1 60.0 13.0 Z" fill="#F2D27C"/>
+    <circle cx="60" cy="60" r="45" fill="none" stroke="#2F2A1A" stroke-opacity="0.18" stroke-width="1"/>
+    <text class="sticker-text"><textPath href="#stickerArcTop" startOffset="50%" text-anchor="middle">MADE WITH LOVE</textPath></text>
+    <text class="sticker-text"><textPath href="#stickerArcBot" startOffset="50%" text-anchor="middle">OUR LITTLE PAGE</textPath></text>
+    <path d="M60 74 C 51 67.6 44 62 44 55.6 C 44 51 47.5 48 51.4 48 C 54.6 48 57.6 49.9 60 53 C 62.4 49.9 65.4 48 68.6 48 C 72.5 48 76 51 76 55.6 C 76 62 69 67.6 60 74 Z" fill="#B84F24"/>
+  </svg>`;
+
+function ensureCalendarState() {
+  const t = new Date();
+  if (!S.calInit || S.calYear == null || S.calMonth == null) {
+    S.calInit = true;
+    S.calYear = t.getFullYear();
+    S.calMonth = t.getMonth();
+    S.calSelected = todayYMD();
+  }
+  return { y: S.calYear, m: S.calMonth };
+}
+
+function calMoveMonth(delta) {
+  ensureCalendarState();
+  let y = S.calYear;
+  let m = S.calMonth + delta;
+  if (m < 0) { m = 11; y -= 1; }
+  if (m > 11) { m = 0; y += 1; }
+  S.calYear = y;
+  S.calMonth = m;
+  const map = getMonthEvents(y, m);
+  const dates = [...map.keys()].sort();
+  S.calSelected = dates[0] || `${y}-${String(m + 1).padStart(2, '0')}-01`;
+}
+
+function calGoToday() {
+  const t = new Date();
+  S.calInit = true;
+  S.calYear = t.getFullYear();
+  S.calMonth = t.getMonth();
+  S.calSelected = todayYMD();
+}
+
+/** 시작일에서 자동으로 나오는 기념일（처음 만난 날 · 100일 · 주년）중 해당 월 것 */
+function autoMilestoneEvents(year, month0) {
+  const out = [];
+  const startDate = S.settings && S.settings.startDate;
+  if (!startDate) return out;
+  const prefix = `${year}-${String(month0 + 1).padStart(2, '0')}-`;
+  const add = (ymd, ev) => {
+    if (ymd && ymd.startsWith(prefix) && ymd >= startDate) out.push({ ...ev, date: ymd });
+  };
+  const sd = parseYMD(startDate);
+  if (year >= sd.getFullYear()) {
+    add(`${year}-${String(sd.getMonth() + 1).padStart(2, '0')}-${String(sd.getDate()).padStart(2, '0')}`, {
+      type: 'milestone', icon: '💛', title: '처음 만난 날',
+    });
+  }
+  for (const n of CAL_DAY_MILESTONES) {
+    add(addDays(startDate, n - 1), { type: 'milestone', icon: '💝', title: `${n.toLocaleString('ko-KR')}일` });
+  }
+  for (const k of CAL_YEAR_MILESTONES) {
+    add(addYearsYMD(startDate, k), { type: 'milestone', icon: '🎊', title: k === 1 ? '1주년' : `${k}주년` });
+  }
+  return out;
+}
+
+/** 한 달치 날짜별 이벤트 맵 (ymd → events[]) */
+function getMonthEvents(year, month0) {
+  const map = new Map();
+  const push = (ymd, ev) => {
+    if (!map.has(ymd)) map.set(ymd, []);
+    map.get(ymd).push(ev);
+  };
+  const pad = (n) => String(n).padStart(2, '0');
+  const ymdOfParts = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
+
+  // 1) 우리 일정 — 직접 추가한 일정 (매년 반복 포함)
+  for (const a of S.anniversaries) {
+    if (!a || !a.date) continue;
+    const parts = String(a.date).split('-').map(Number);
+    if (parts.length < 3 || !parts[1] || !parts[2]) continue;
+    const [ay, am, ad] = parts;
+    const yearly = a.yearly !== false;
+    if (am !== month0 + 1) continue;
+    if (!yearly && ay !== year) continue;
+    push(ymdOfParts(year, am, ad), {
+      type: 'schedule', icon: a.icon || '🎉', title: a.title || '일정', sub: a.memo || '', ann: a, yearly,
+    });
+  }
+
+  // 2) 서로의 생일 (매년)
+  for (const who of ['A', 'B']) {
+    const b = parseBirthday(who === 'A' ? S.settings.birthdayA : S.settings.birthdayB);
+    if (!b || b.month !== month0 + 1) continue;
+    const name = who === 'A' ? S.settings.nameA : S.settings.nameB;
+    push(ymdOfParts(year, b.month, b.day), {
+      type: 'birthday', icon: '🎂', title: `${name} 생일`, sub: b.year ? `${b.year}년생` : '',
+    });
+  }
+
+  // 3) 자동 기념일 (처음 만난 날 · 100일 · 주년)
+  for (const ev of autoMilestoneEvents(year, month0)) push(ev.date, ev);
+
+  return map;
+}
+
+function calEventHtml(ev) {
+  if (ev.type === 'schedule') {
+    const a = ev.ann;
+    return `
+      <div class="cal-event">
+        <span class="cal-event-icon" aria-hidden="true">${esc(ev.icon)}</span>
+        <div class="cal-event-main">
+          <div class="cal-event-title">${esc(ev.title)}</div>
+          <div class="cal-event-sub">${ev.yearly ? '매년 반복' : '이번 한 번'}${ev.sub ? ' · ' + esc(ev.sub) : ''}</div>
+        </div>
+        <span class="cal-event-tag tag-schedule">일정</span>
+        <div class="list-actions">
+          <button type="button" class="icon-btn xs" data-action="edit-anniversary" data-id="${esc(a.id)}" aria-label="일정 수정">${ICON.edit}</button>
+          <button type="button" class="icon-btn xs" data-action="delete-anniversary" data-id="${esc(a.id)}" aria-label="일정 삭제">${ICON.trash}</button>
+        </div>
+      </div>`;
+  }
+  const tag = ev.type === 'birthday' ? '생일' : '기념일';
+  return `
+    <div class="cal-event cal-event-derived">
+      <span class="cal-event-icon" aria-hidden="true">${esc(ev.icon)}</span>
+      <div class="cal-event-main">
+        <div class="cal-event-title">${esc(ev.title)}</div>
+        ${ev.sub ? `<div class="cal-event-sub">${esc(ev.sub)}</div>` : ''}
+      </div>
+      <span class="cal-event-tag tag-${ev.type}">${tag}</span>
+    </div>`;
+}
+
+function renderCalendarHtml(today) {
+  const { y, m } = ensureCalendarState();
+  const pad = (n) => String(n).padStart(2, '0');
+  const prefix = `${y}-${pad(m + 1)}-`;
+  const monthMap = getMonthEvents(y, m);
+  const firstDow = new Date(y, m, 1).getDay();
+  const total = new Date(y, m + 1, 0).getDate();
+  const selected = S.calSelected && S.calSelected.startsWith(prefix) ? S.calSelected : null;
+
+  const cells = [];
+  for (let i = 0; i < firstDow; i++) cells.push('<span class="cal-blank" aria-hidden="true"></span>');
+  for (let d = 1; d <= total; d++) {
+    const ymd = `${prefix}${pad(d)}`;
+    const evs = monthMap.get(ymd) || [];
+    const types = CAL_DOT_ORDER.filter((t) => evs.some((e) => e.type === t));
+    const dow = (firstDow + d - 1) % 7;
+    const cls = [
+      'cal-day',
+      dow === 0 ? 'sun' : dow === 6 ? 'sat' : '',
+      ymd === today ? 'today' : '',
+      ymd === selected ? 'selected' : '',
+      evs.length ? 'has-events' : '',
+    ].filter(Boolean).join(' ');
+    const label = `${m + 1}월 ${d}일 ${WEEKDAYS[dow]}요일${evs.length ? `, 일정 ${evs.length}개` : ''}`;
+    cells.push(`
+      <button type="button" class="${cls}" data-action="cal-select" data-date="${ymd}" aria-label="${label}" aria-pressed="${ymd === selected ? 'true' : 'false'}">
+        <span class="cal-num">${d}</span>
+        <span class="cal-dots" aria-hidden="true">${types.map((t) => `<i class="cal-dot dot-${t}"></i>`).join('')}</span>
+      </button>`);
+  }
+
+  let detailHtml = '';
+  if (selected) {
+    const dObj = parseYMD(selected);
+    const dow = dObj.getDay();
+    const events = monthMap.get(selected) || [];
+    detailHtml = `
+      <div class="cal-detail">
+        <div class="cal-detail-head">
+          <div class="cal-detail-title">
+            <span class="eyebrow">SELECTED DAY</span>
+            <h4 class="cal-detail-date">${dObj.getMonth() + 1}월 ${dObj.getDate()}일 <span>(${WEEKDAYS[dow]})</span></h4>
+          </div>
+          <button type="button" class="btn btn-primary btn-xs cal-add-btn" data-action="add-anniversary-date" data-date="${selected}">${ICON.plus} 이 날짜에 일정 추가</button>
+        </div>
+        ${
+          events.length
+            ? `<div class="cal-event-list">${events.map((ev) => calEventHtml(ev)).join('')}</div>`
+            : `<p class="cal-detail-empty">이 날에는 아직 일정이 없어요. 위 버튼으로 바로 추가해 보세요.</p>`
+        }
+      </div>`;
+  }
+
+  return `
+    <div class="card cal-card">
+      <div class="cal-top">
+        <button type="button" class="cal-nav" data-action="cal-prev" aria-label="이전 달">${ICON.chevL}</button>
+        <div class="cal-title-wrap">
+          <span class="eyebrow">MONTHLY</span>
+          <h3 class="cal-title">${y}년 ${m + 1}월</h3>
+        </div>
+        <div class="cal-top-right">
+          <button type="button" class="cal-today-btn" data-action="cal-today">오늘</button>
+          <button type="button" class="cal-nav" data-action="cal-next" aria-label="다음 달">${ICON.chevR}</button>
+        </div>
+      </div>
+      <div class="cal-weekdays" aria-hidden="true">
+        ${WEEKDAYS.map((w, i) => `<span class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</span>`).join('')}
+      </div>
+      <div class="cal-grid" role="group" aria-label="${y}년 ${m + 1}월 달력">${cells.join('')}</div>
+      <div class="cal-legend" aria-label="달력 표시 안내">
+        <span><i class="cal-dot dot-schedule"></i>일정</span>
+        <span><i class="cal-dot dot-birthday"></i>생일</span>
+        <span><i class="cal-dot dot-milestone"></i>기념일</span>
+      </div>
+      ${detailHtml}
+    </div>`;
+}
+
 function renderHome(root) {
   const today = todayYMD();
   const s = S.settings;
@@ -655,6 +891,8 @@ function renderHome(root) {
   const milestones = computeMilestones(s.startDate, today);
   const nextMs = milestones[0] || null;
 
+  const squiggleHtml = `<svg class="hero-squiggle" viewBox="0 0 132 12" aria-hidden="true"><path d="M3 7 Q 11 1 19 7 T 35 7 T 51 7 T 67 7 T 83 7 T 99 7 T 115 7 T 129 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>`;
+
   /* ----- 히어로 ----- */
   let heroHtml = '';
   if (s.startDate) {
@@ -662,81 +900,144 @@ function renderHome(root) {
     const started = dayCount >= 1;
     heroHtml = `
       <section class="hero-card">
-        <div class="hero-deco hero-deco-1"></div>
-        <div class="hero-deco hero-deco-2"></div>
-        <div class="hero-top">
-          ${namesBtnHtml}
-          <button type="button" class="hero-edit" data-action="edit-start-date" aria-label="처음 만난 날 수정">${ICON.edit}</button>
+        <div class="hero-blob" aria-hidden="true"></div>
+        <div class="hero-main">
+          <div class="hero-top">
+            <div class="hero-top-left">
+              <span class="eyebrow eyebrow-terracotta">OUR STORY</span>
+              ${namesBtnHtml}
+            </div>
+            <button type="button" class="hero-edit" data-action="edit-start-date" aria-label="처음 만난 날 수정" title="처음 만난 날 수정">${ICON.edit}</button>
+          </div>
+          ${
+            started
+              ? `<p class="hero-label">함께한 지</p>
+                 <p class="hero-count"><span class="hero-count-num">${dayCount.toLocaleString('ko-KR')}</span><span class="hero-count-unit">일</span></p>
+                 ${squiggleHtml}
+                 <p class="hero-since">${esc(fmtDateDot(s.startDate))}부터</p>`
+              : `<p class="hero-label">우리의 시작까지</p>
+                 <p class="hero-count"><span class="hero-count-num hero-count-dday">D-${diffDays(today, s.startDate)}</span></p>
+                 ${squiggleHtml}
+                 <p class="hero-since">${esc(fmtDateDot(s.startDate))}에 시작해요</p>`
+          }
         </div>
-        ${
-          started
-            ? `<p class="hero-label">함께한 지</p>
-               <p class="hero-count"><span class="hero-count-num">${dayCount.toLocaleString('ko-KR')}</span><span class="hero-count-unit">일</span></p>
-               <p class="hero-since">${esc(fmtDateDot(s.startDate))}부터</p>`
-            : `<p class="hero-label">우리의 시작까지</p>
-               <p class="hero-count"><span class="hero-count-num">D-${diffDays(today, s.startDate)}</span></p>
-               <p class="hero-since">${esc(fmtDateDot(s.startDate))}에 시작해요</p>`
-        }
-        ${
-          nextMs
-            ? `<div class="hero-next">
-                 <span class="hero-next-label">다음 기념일</span>
-                 <strong>${esc(nextMs.label)}</strong>
-                 <span class="hero-next-dday">${ddayText(nextMs.daysLeft)}</span>
-               </div>`
-            : ''
-        }
+        <div class="hero-side">
+          ${
+            nextMs
+              ? `<div class="hero-next">
+                   <span class="hero-next-label">다음 기념일</span>
+                   <strong class="hero-next-title">${esc(nextMs.label)}</strong>
+                   <span class="hero-next-dday">${ddayText(nextMs.daysLeft)}</span>
+                 </div>`
+              : ''
+          }
+          <div class="hero-sticker">${STICKER_SVG}</div>
+        </div>
       </section>`;
   } else {
     heroHtml = `
       <section class="hero-card hero-empty">
-        <div class="hero-deco hero-deco-1"></div>
-        <div class="hero-deco hero-deco-2"></div>
-        <div class="hero-top">${namesBtnHtml}</div>
-        <p class="hero-label">처음 만난 날을 알려 주세요</p>
-        <p class="hero-empty-sub">그 날부터 함께한 날을 세어 드릴게요</p>
-        <div class="hero-date-row">
-          <input type="date" id="hero-start-date" class="hero-date-input" aria-label="처음 만난 날">
-          <button type="button" class="hero-date-btn" data-action="quick-start-date">시작</button>
+        <div class="hero-blob" aria-hidden="true"></div>
+        <div class="hero-main">
+          <div class="hero-top">
+            <div class="hero-top-left">
+              <span class="eyebrow eyebrow-terracotta">OUR STORY</span>
+              ${namesBtnHtml}
+            </div>
+          </div>
+          <p class="hero-label">처음 만난 날을 알려 주세요</p>
+          <p class="hero-empty-sub">그 날부터 함께한 날을 세어 드릴게요</p>
+          <div class="hero-date-row">
+            <input type="date" id="hero-start-date" class="hero-date-input" aria-label="처음 만난 날">
+            <button type="button" class="hero-date-btn" data-action="quick-start-date">시작 <span class="btn-arrow" aria-hidden="true">→</span></button>
+          </div>
+        </div>
+        <div class="hero-side hero-side-solo">
+          <div class="hero-sticker">${STICKER_SVG}</div>
         </div>
       </section>`;
   }
+
+  /* ----- 한눈에 보기 리본 (라벤더) ----- */
+  const ribbonDay = (() => {
+    if (!s.startDate) return '—';
+    const n = diffDays(s.startDate, today) + 1;
+    return n >= 1 ? `${n.toLocaleString('ko-KR')}일째` : `D-${diffDays(today, s.startDate)}`;
+  })();
+  const galleryCount = S.photos.filter((p) => p.source !== 'log').length;
+  const ribbonItems = [
+    { icon: ICON.ribHeart, label: '함께한 날', value: ribbonDay },
+    { icon: ICON.ribCal, label: '우리 일정', value: `${S.anniversaries.length}개` },
+    { icon: ICON.ribBook, label: '하루 기록', value: `${S.logs.length}개` },
+    { icon: ICON.ribCam, label: '사진', value: `${galleryCount}장` },
+  ];
+  const ribbonHtml = `
+    <section class="ribbon" aria-label="한눈에 보기">
+      <div class="ribbon-inner">
+        ${ribbonItems
+          .map(
+            (it) => `
+          <div class="ribbon-item">
+            <span class="ribbon-icon" aria-hidden="true">${it.icon}</span>
+            <span class="ribbon-text"><strong>${it.label}</strong><span>${esc(it.value)}</span></span>
+          </div>`
+          )
+          .join('')}
+      </div>
+    </section>`;
 
   /* ----- 생일 카드 ----- */
   const birthCard = (who, label, name, birthday) => {
     const info = birthdayInfo(birthday, today);
     const isToday = info && info.daysLeft === 0;
+    const tone = who === 'A' ? 'tone-butter' : 'tone-lavender';
     return `
-      <div class="card birth-card ${isToday ? 'today' : ''}">
-        <div class="birth-top">
-          <span class="birth-label">${esc(label)}</span>
-          <button type="button" class="icon-btn xs" data-action="edit-birthday" data-who="${who}" aria-label="${esc(label)} 수정">${ICON.edit}</button>
+      <div class="card birth-card ${tone} ${isToday ? 'today' : ''}">
+        <div class="birth-cover" aria-hidden="true">
+          ${
+            info
+              ? `<span class="birth-cover-date">${String(info.month).padStart(2, '0')}<i>.</i>${String(info.day).padStart(2, '0')}</span>
+                 <span class="birth-cover-emoji">${isToday ? '🎂' : '🎈'}</span>`
+              : `<span class="birth-cover-emoji birth-cover-empty">🎂</span>`
+          }
         </div>
-        <button type="button" class="birth-name birth-name-btn" data-action="edit-names" data-who="${who}" aria-label="${esc(name)} 애칭·이름 수정" title="눌러서 애칭·이름 바꾸기">
-          <span class="birth-name-text">${esc(name)}</span><span class="birth-name-edit" aria-hidden="true">${ICON.edit}</span>
-        </button>
-        ${
-          info
-            ? `<div class="birth-date">${info.month}월 ${info.day}일 ${info.year ? `<span class="birth-year">· ${info.year}년생</span>` : ''}</div>
-               <div class="birth-dday ${isToday ? 'today' : ''}">
-                 ${isToday ? '🎂 오늘 생일!' : `<span class="dday-pill">${ddayText(info.daysLeft)}</span><span class="birth-dday-label">생일까지</span>`}
-               </div>`
-            : `<p class="birth-empty">생일을 아직 몰라요</p>
-               <button type="button" class="btn btn-soft btn-xs" data-action="edit-birthday" data-who="${who}">입력하기</button>`
-        }
+        <div class="birth-body">
+          <div class="birth-top">
+            <span class="birth-label">${esc(label)}</span>
+            <button type="button" class="icon-btn xs" data-action="edit-birthday" data-who="${who}" aria-label="${esc(label)} 수정">${ICON.edit}</button>
+          </div>
+          <button type="button" class="birth-name birth-name-btn" data-action="edit-names" data-who="${who}" aria-label="${esc(name)} 애칭·이름 수정" title="눌러서 애칭·이름 바꾸기">
+            <span class="birth-name-text">${esc(name)}</span><span class="birth-name-edit" aria-hidden="true">${ICON.edit}</span>
+          </button>
+          ${
+            info
+              ? `<div class="birth-date">${info.month}월 ${info.day}일 ${info.year ? `<span class="birth-year">· ${info.year}년생</span>` : ''}</div>
+                 <div class="birth-dday ${isToday ? 'today' : ''}">
+                   ${isToday ? '🎂 오늘 생일!' : `<span class="dday-pill">${ddayText(info.daysLeft)}</span><span class="birth-dday-label">생일까지</span>`}
+                 </div>`
+              : `<p class="birth-empty">생일을 아직 몰라요</p>
+                 <button type="button" class="btn btn-soft btn-xs" data-action="edit-birthday" data-who="${who}">입력하기</button>`
+          }
+        </div>
       </div>`;
   };
 
   /* ----- 다가오는 기념일 ----- */
+  const milestoneTones = ['tone-butter', 'tone-lavender', 'tone-peach', 'tone-sage'];
   const milestonesHtml = milestones.length
     ? `
       <section class="section">
-        <div class="section-head"><h2 class="section-title">다가오는 기념일</h2></div>
+        <div class="section-head">
+          <div class="section-heading">
+            <span class="eyebrow">MILESTONES</span>
+            <h2 class="section-title">다가오는 기념일</h2>
+          </div>
+        </div>
         <div class="milestone-grid">
           ${milestones
             .map(
-              (m) => `
-            <div class="card milestone-card ${m.daysLeft === 0 ? 'today' : ''}">
+              (m, i) => `
+            <div class="card milestone-card ${milestoneTones[i % milestoneTones.length]} ${m.daysLeft === 0 ? 'today' : ''}">
               <span class="milestone-emoji" aria-hidden="true">${m.kind === 'year' ? '🎊' : '💝'}</span>
               <span class="milestone-label">${esc(m.label)}</span>
               <span class="milestone-date">${esc(fmtDateDot(m.date))}</span>
@@ -748,47 +1049,80 @@ function renderHome(root) {
       </section>`
     : '';
 
-  /* ----- 우리 일정 ----- */
+  /* ----- 우리 일정 (달력 / 리스트) ----- */
   const custom = getCustomAnnouncementViews(today);
+  const listHtml = custom.length
+    ? `<div class="card list-card">
+        ${custom
+          .map(
+            (a) => `
+          <div class="list-row">
+            <span class="list-emoji" aria-hidden="true">${esc(a.icon || '🎉')}</span>
+            <div class="list-main">
+              <div class="list-title">${esc(a.title)}</div>
+              <div class="list-sub">${esc(fmtDateDot(a.occurrence))}${a.yearly ? ' · 매년' : ''}${a.memo ? ' · ' + esc(a.memo) : ''}</div>
+            </div>
+            <span class="dday-pill ${a.daysLeft === 0 ? 'today' : a.daysLeft < 0 ? 'past' : ''}">${ddayText(a.daysLeft)}</span>
+            <div class="list-actions">
+              <button type="button" class="icon-btn xs" data-action="edit-anniversary" data-id="${esc(a.id)}" aria-label="일정 수정">${ICON.edit}</button>
+              <button type="button" class="icon-btn xs" data-action="delete-anniversary" data-id="${esc(a.id)}" aria-label="일정 삭제">${ICON.trash}</button>
+            </div>
+          </div>`
+          )
+          .join('')}
+      </div>`
+    : `<div class="card empty-mini">
+        <span aria-hidden="true">🎈</span>
+        <p>아직 등록한 일정이 없어요</p>
+        <button type="button" class="btn btn-soft btn-sm" data-action="add-anniversary">첫 일정 추가하기</button>
+      </div>`;
+
+  const isCalendar = S.scheduleView !== 'list';
   const customHtml = `
-    <section class="section">
+    <section class="section" id="schedule-section">
       <div class="section-head">
-        <h2 class="section-title">우리 일정</h2>
-        <button type="button" class="btn btn-soft btn-xs" data-action="add-anniversary">＋ 추가</button>
+        <div class="section-heading">
+          <span class="eyebrow">OUR SCHEDULE</span>
+          <h2 class="section-title">우리 일정</h2>
+        </div>
+        <div class="section-head-actions">
+          <div class="segmented schedule-view-seg" role="group" aria-label="우리 일정 보기 방식">
+            <button type="button" class="seg-btn ${isCalendar ? 'active' : ''}" data-action="schedule-view" data-value="calendar" aria-pressed="${isCalendar}">달력</button>
+            <button type="button" class="seg-btn ${!isCalendar ? 'active' : ''}" data-action="schedule-view" data-value="list" aria-pressed="${!isCalendar}">리스트</button>
+          </div>
+          <button type="button" class="plus-fab" data-action="add-anniversary" aria-label="일정 추가" title="일정 추가">${ICON.plus}</button>
+        </div>
       </div>
-      ${
-        custom.length
-          ? `<div class="card list-card">
-              ${custom
-                .map(
-                  (a) => `
-                <div class="list-row">
-                  <span class="list-emoji" aria-hidden="true">${esc(a.icon || '🎉')}</span>
-                  <div class="list-main">
-                    <div class="list-title">${esc(a.title)}</div>
-                    <div class="list-sub">${esc(fmtDateDot(a.occurrence))}${a.yearly ? ' · 매년' : ''}${a.memo ? ' · ' + esc(a.memo) : ''}</div>
-                  </div>
-                  <span class="dday-pill ${a.daysLeft === 0 ? 'today' : a.daysLeft < 0 ? 'past' : ''}">${ddayText(a.daysLeft)}</span>
-                  <div class="list-actions">
-                    <button type="button" class="icon-btn xs" data-action="edit-anniversary" data-id="${esc(a.id)}" aria-label="일정 수정">${ICON.edit}</button>
-                    <button type="button" class="icon-btn xs" data-action="delete-anniversary" data-id="${esc(a.id)}" aria-label="일정 삭제">${ICON.trash}</button>
-                  </div>
-                </div>`
-                )
-                .join('')}
-            </div>`
-          : `<div class="card empty-mini">
-              <span aria-hidden="true">🎈</span>
-              <p>아직 등록한 일정이 없어요</p>
-              <button type="button" class="btn btn-soft btn-sm" data-action="add-anniversary">첫 일정 추가하기</button>
-            </div>`
-      }
+      ${isCalendar ? renderCalendarHtml(today) : listHtml}
+    </section>`;
+
+  /* ----- 아래쪽 에디토리얼 스플릿 블록 ----- */
+  const splitHtml = `
+    <section class="editorial-split" aria-label="우리 둘만의 페이지">
+      <div class="split-terracotta">
+        <span class="eyebrow eyebrow-light">EVERY DAY TOGETHER</span>
+        <p class="split-headline">오늘도<br>함께 <span aria-hidden="true">♥</span></p>
+        <svg class="split-squiggle" viewBox="0 0 96 10" aria-hidden="true"><path d="M2 6 Q 9 1 16 6 T 30 6 T 44 6 T 58 6 T 72 6 T 86 6 T 94 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+      </div>
+      <div class="split-lavender">
+        <div class="split-smiley" aria-hidden="true">
+          <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="23" cy="27" r="2.6" fill="currentColor"/><circle cx="41" cy="27" r="2.6" fill="currentColor"/><path d="M21 39 Q 32 49 43 39" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </div>
+        <p class="split-names">${esc(s.nameA)} <span aria-hidden="true">♥</span> ${esc(s.nameB)}</p>
+        <p class="split-sub">우리 둘만의 페이지</p>
+      </div>
     </section>`;
 
   root.innerHTML = `
     ${heroHtml}
+    ${ribbonHtml}
     <section class="section">
-      <div class="section-head"><h2 class="section-title">서로의 생일</h2></div>
+      <div class="section-head">
+        <div class="section-heading">
+          <span class="eyebrow">BIRTHDAYS</span>
+          <h2 class="section-title">서로의 생일</h2>
+        </div>
+      </div>
       <div class="birth-grid">
         ${birthCard('A', `${s.nameA}의 생일`, s.nameA, s.birthdayA)}
         ${birthCard('B', `${s.nameB}의 생일`, s.nameB, s.birthdayB)}
@@ -796,7 +1130,7 @@ function renderHome(root) {
     </section>
     ${milestonesHtml}
     ${customHtml}
-    <p class="about-note" style="margin-top:26px">오늘도 함께 💕</p>
+    ${splitHtml}
   `;
 }
 
@@ -1046,11 +1380,12 @@ function openNamesModal(who) {
 
 /* ---------- 일정 추가/수정 모달 ---------- */
 
-function openAnniversaryModal(annId) {
+function openAnniversaryModal(annId, presetDate) {
   const editing = annId ? S.anniversaries.find((a) => a.id === annId) : null;
   const draft = {
     icon: editing && editing.icon ? editing.icon : '🎉',
     yearly: editing ? editing.yearly !== false : true,
+    date: editing ? editing.date : presetDate || todayYMD(),
   };
   openModal(
     `
@@ -1068,7 +1403,7 @@ function openAnniversaryModal(annId) {
               ${ANN_ICONS.map((ic) => `<button type="button" class="emoji-btn ${ic === draft.icon ? 'active' : ''}" data-icon="${ic}" aria-pressed="${ic === draft.icon}">${ic}</button>`).join('')}
             </div>
           </div>
-          <label class="field"><span>날짜</span><input type="date" id="ann-date" value="${esc(editing ? editing.date : todayYMD())}" required></label>
+          <label class="field"><span>날짜</span><input type="date" id="ann-date" value="${esc(draft.date)}" required></label>
           <div class="field"><span>반복</span>
             <div class="segmented" id="ann-yearly-seg" role="group" aria-label="반복 여부">
               <button type="button" class="seg-btn ${draft.yearly ? 'active' : ''}" data-yearly="1">매년 반복</button>
@@ -1132,6 +1467,15 @@ function openAnniversaryModal(annId) {
           const i = S.anniversaries.findIndex((a) => a.id === ann.id);
           if (i >= 0) S.anniversaries[i] = ann;
           else S.anniversaries.push(ann);
+          if (S.scheduleView === 'calendar' && ann.date) {
+            const parts = String(ann.date).split('-').map(Number);
+            if (parts.length >= 3 && parts[0] && parts[1]) {
+              S.calInit = true;
+              S.calYear = parts[0];
+              S.calMonth = parts[1] - 1;
+              S.calSelected = ann.date;
+            }
+          }
           closeModal();
           render();
           toast(editing ? '일정을 수정했어요' : '일정을 추가했어요 🎉');
@@ -2342,8 +2686,31 @@ function bindGlobalEvents() {
         case 'add-anniversary':
           openAnniversaryModal();
           break;
+        case 'add-anniversary-date':
+          openAnniversaryModal(null, el.dataset.date || '');
+          break;
         case 'edit-anniversary':
           openAnniversaryModal(id);
+          break;
+        case 'schedule-view':
+          S.scheduleView = value === 'list' ? 'list' : 'calendar';
+          render();
+          break;
+        case 'cal-prev':
+          calMoveMonth(-1);
+          render();
+          break;
+        case 'cal-next':
+          calMoveMonth(1);
+          render();
+          break;
+        case 'cal-today':
+          calGoToday();
+          render();
+          break;
+        case 'cal-select':
+          if (el.dataset.date) S.calSelected = el.dataset.date;
+          render();
           break;
         case 'delete-anniversary': {
           const ann = S.anniversaries.find((a) => a.id === id);
