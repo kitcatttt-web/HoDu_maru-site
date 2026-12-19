@@ -1691,10 +1691,10 @@ a { color: inherit; }
   .milestone-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
   .milestone-card { padding: 18px; }
 
-  .cal-card { padding: 22px 24px 20px; }
+  .cal-card { max-width: 640px; padding: 24px 26px 22px; }
   .cal-title { font-size: 24px; }
   .cal-weekdays span { font-size: 12.5px; }
-  .cal-blank, .cal-day { min-height: 58px; }
+  .cal-blank, .cal-day { min-height: 62px; }
   .cal-day { border-radius: 15px; }
   .cal-num { font-size: 17px; }
   .cal-grid { gap: 6px; }
