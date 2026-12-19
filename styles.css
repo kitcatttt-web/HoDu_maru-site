@@ -811,7 +811,7 @@ a { color: inherit; }
   transition: background .12s, border-color .12s;
 }
 .cal-day:hover { background: var(--bg-soft); }
-.cal-num { font-family: var(--font-display); font-size: 15.5px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.cal-num { font-family: var(--font-display); font-size: 16px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
 .cal-day.sun .cal-num { color: var(--terracotta); }
 .cal-day.sat .cal-num { color: var(--lavender-deep); }
 .cal-day.selected { background: var(--terracotta-tint); border-color: var(--terracotta); }
@@ -1487,7 +1487,7 @@ a { color: inherit; }
 .split-smiley { width: 46px; height: 46px; margin-bottom: 8px; }
 .split-smiley svg { width: 100%; height: 100%; display: block; }
 .split-names { font-family: var(--font-kr-display); font-size: 19px; font-weight: 700; }
-.split-names span { color: var(--terracotta); }
+.split-names span { color: #FFF9F2; }
 .split-sub { font-size: 12.5px; font-weight: 600; color: #3E3750; }
 
 /* ---------- 잠금 화면 ---------- */
@@ -1647,8 +1647,22 @@ a { color: inherit; }
     align-items: stretch;
     justify-content: space-between;
     gap: 16px;
+    overflow: hidden;
   }
   .hero-side-solo { justify-content: center; align-items: flex-end; }
+  .hero-side::before {
+    content: '♥';
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-42%) rotate(-12deg);
+    font-family: var(--font);
+    font-size: 230px;
+    line-height: 1;
+    color: rgba(255, 249, 242, .11);
+    pointer-events: none;
+  }
+  .hero-side > * { position: relative; z-index: 1; }
   .hero-next { flex: none; background: var(--surface); border-color: transparent; box-shadow: 0 10px 26px rgba(70, 24, 8, .2); padding: 14px 16px; }
   .hero-next-label { color: var(--terracotta); font-size: 11.5px; }
   .hero-next-title { font-size: 19px; }

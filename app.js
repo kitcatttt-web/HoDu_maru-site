@@ -669,7 +669,7 @@ const STICKER_SVG = `
   <svg class="sticker-svg" viewBox="0 0 120 120" role="img" aria-label="Made with love">
     <defs>
       <path id="stickerArcTop" d="M 22 60 A 38 38 0 0 1 98 60"/>
-      <path id="stickerArcBot" d="M 104 60 A 44 44 0 0 1 16 60"/>
+      <path id="stickerArcBot" d="M 16 60 A 44 44 0 0 0 104 60"/>
     </defs>
     <path d="M60.0 13.0 Q70.7 6.1 78.0 16.6 Q90.6 14.3 93.2 26.8 Q105.7 29.4 103.4 42.0 Q113.9 49.3 107.0 60.0 Q113.9 70.7 103.4 78.0 Q105.7 90.6 93.2 93.2 Q90.6 105.7 78.0 103.4 Q70.7 113.9 60.0 107.0 Q49.3 113.9 42.0 103.4 Q29.4 105.7 26.8 93.2 Q14.3 90.6 16.6 78.0 Q6.1 70.7 13.0 60.0 Q6.1 49.3 16.6 42.0 Q14.3 29.4 26.8 26.8 Q29.4 14.3 42.0 16.6 Q49.3 6.1 60.0 13.0 Z" fill="#F2D27C"/>
     <circle cx="60" cy="60" r="45" fill="none" stroke="#2F2A1A" stroke-opacity="0.18" stroke-width="1"/>
