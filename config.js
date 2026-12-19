@@ -13,9 +13,9 @@
 
 export const CONFIG = {
   // 예: 'https://abcdefghijklmn.supabase.co'
-  supabaseUrl: '',
-  // 예: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9......' (anon public key — 공개해도 되는 키)
-  supabaseAnonKey: '',
+  supabaseUrl: 'https://tseodswcttbegealujed.supabase.co',
+  // Supabase publishable(공개) 키 — 사이트에 넣어도 되는 키예요
+  supabaseAnonKey: 'sb_publishable_L0CMr1fomz0RnIp4YWLWEA_v8KmfTFH',
 
   // 사진을 저장할 Storage 버킷 이름 (supabase-schema.sql 이 이 이름으로 만들어요)
   photoBucket: 'couple-photos',
