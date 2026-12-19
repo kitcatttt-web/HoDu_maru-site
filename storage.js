@@ -17,7 +17,7 @@
  *   storage.mode                       → 'local' | 'cloud'
  */
 
-import { getEffectiveConfig, isCloudConfig } from './config.js?v=20261219-3';
+import { getEffectiveConfig, isCloudConfig } from './config.js?v=20261219-4';
 
 export function genId() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {

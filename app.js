@@ -11,8 +11,8 @@ import {
   hasStoredRemoteConfig,
   setStoredRemoteConfig,
   clearStoredRemoteConfig,
-} from './config.js?v=20261219-3';
-import { createStorage, genId } from './storage.js?v=20261219-3';
+} from './config.js?v=20261219-4';
+import { createStorage, genId } from './storage.js?v=20261219-4';
 
 /* ============================================================
  * 상수 & 아이콘

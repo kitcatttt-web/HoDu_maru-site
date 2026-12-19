@@ -104,6 +104,8 @@ a { color: inherit; }
   position: sticky;
   top: 0;
   z-index: 40;
+  /* 홈 화면 앱(iOS standalone)에서 노치·상태 표시줄 아래로 내용이 겹치지 않게 */
+  padding-top: env(safe-area-inset-top);
   background: rgba(246, 239, 230, .9);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -1498,7 +1500,7 @@ a { color: inherit; }
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
   background:
     radial-gradient(800px 500px at 100% 0%, rgba(184, 79, 36, .18) 0%, transparent 60%),
     radial-gradient(700px 500px at 0% 100%, rgba(199, 184, 214, .35) 0%, transparent 55%),
