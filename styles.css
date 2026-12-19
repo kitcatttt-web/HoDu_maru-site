@@ -1647,17 +1647,16 @@ a { color: inherit; }
     align-items: stretch;
     justify-content: space-between;
     gap: 16px;
-    overflow: hidden;
   }
   .hero-side-solo { justify-content: center; align-items: flex-end; }
   .hero-side::before {
     content: '';
     position: absolute;
-    left: 18px;
+    left: 72px;
     top: 50%;
-    width: 216px;
-    height: 216px;
-    transform: translateY(-36%) rotate(-12deg);
+    width: 196px;
+    height: 196px;
+    transform: translateY(-40%) rotate(-12deg);
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5s-7.4-4.5-9.2-9.1C1.5 7.7 3.6 4.6 6.9 4.6c2 0 3.6 1 4.4 2.5l.7 1.2.7-1.2c.8-1.5 2.4-2.5 4.4-2.5 3.3 0 5.4 3.1 4.1 6.8-1.8 4.6-9.2 9.1-9.2 9.1z' fill='%23FFF9F2' fill-opacity='0.12'/%3E%3C/svg%3E") center / contain no-repeat;
     pointer-events: none;
   }
